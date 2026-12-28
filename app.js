@@ -4,7 +4,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const attr=esc, fmt=x=>String(Number(x)), dateLabel=d=>d.replace(/^\d{4}-/,'').replace('-','/');
 try{migrateLegacyWorkout(localStorage,KEY)}catch(e){console.warn("旧記録の移行:",e)}
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch{data=[]}
-let musclePeriod=30, selectedArea='';
+let musclePeriod=30, selectedArea='', muscleSort='body';
+try{if(localStorage.getItem(KEY+'-muscle-sort')==='frequency')muscleSort='frequency'}catch{}
 let tab='record', selectedDate=today(), group='すべて', query='', editing=null, sets=[], selectedUnit='kg', historyMonth='', graphName='シーテッドレッグプレス', calendarMonth=today().slice(0,7);
 const names=()=>[...new Set([...Object.values(GROUPS).flat().filter(n=>n!=='メモ'),...data.flatMap(d=>d.items.map(i=>i.name)).filter(n=>n!=='メモ')])];
 const sorted=()=>[...data].sort((a,b)=>b.date.localeCompare(a.date));
@@ -86,17 +87,23 @@ function muscleHTML(){
   const max=Math.max(1,...stats.rows.map(r=>r.sets));
   const suggestions=muscleSuggestions(stats);
   const covered=stats.rows.filter(r=>r.days>0).length;
-  const rows=stats.rows.map(r=>'<div class="muscle-row"><div class="row spread"><strong>'+r.area+'</strong><span class="muscle-last '+(r.gap!==null&&r.gap>=7?'muscle-overdue':'')+'">'+muscleGap(r)+'</span></div><div class="muscle-line"><div class="muscle-track" aria-hidden="true"><div class="muscle-fill" style="width:'+(r.sets/max*100)+'%"></div></div><span>'+r.sets+' <small>セット</small></span></div><small>'+r.days+' 日実施</small></div>').join('');
+  const rows=sortMuscleRows(stats.rows,muscleSort).map(r=>'<div class="muscle-row"><div class="row spread"><strong>'+r.area+'</strong><span class="muscle-last '+(r.gap!==null&&r.gap>=7?'muscle-overdue':'')+'">'+muscleGap(r)+'</span></div><div class="muscle-line"><div class="muscle-track" aria-hidden="true"><div class="muscle-fill" style="width:'+(r.sets/max*100)+'%"></div></div><span>'+r.sets+' <small>セット</small></span></div><small>'+r.days+' 日実施</small></div>').join('');
   const list=suggestions.map(r=>{
     const exercises=[...new Set([...r.exercises,...MUSCLE_CATALOG[r.area]])].slice(0,3);
     return '<div class="muscle-suggestion"><div class="row spread"><strong>'+r.area+'</strong><span class="muscle-last">'+muscleGap(r)+'</span></div><div class="muscle-options">'+exercises.map(n=>'<button class="muscle-option" data-muscle-exercise="'+attr(n)+'" data-muscle-area="'+attr(r.area)+'">'+esc(n)+'</button>').join('')+'</div></div>';
   }).join('');
-  return '<section class="card muscle-section"><div class="row spread"><h2 style="margin:0">部位別の統計</h2><select id="muscle-period" aria-label="部位別統計の期間">'+[7,30,90].map(n=>'<option value="'+n+'" '+(musclePeriod===n?'selected':'')+'>直近'+n+'日</option>').join('')+'</select></div><p class="sub">鍛えた部位 '+covered+' / '+stats.rows.length+' · 主な部位別の実施日数・セット数</p>'+rows+(stats.unclassified.length?'<p class="sub">未分類：'+stats.unclassified.map(esc).join('、')+'。各種目の編集画面で部位を設定できます。</p>':'')+'</section><section class="card muscle-section"><h2>次のトレーニング候補</h2>'+(!stats.recorded?'<p class="sub">筋トレを記録すると、最近記録していない部位を提案します。</p>':suggestions.length?'<p class="sub">7日以上記録のない部位（未記録を含む）。</p>'+list+'<p class="sub">記録をもとにした候補です。体調や回復状況に合わせて選んでください。</p>':'<p class="sub">全ての部位に直近7日間の記録があります。</p>')+'</section>';
+  return '<section class="card muscle-section"><div class="row spread"><h2 style="margin:0">部位別の統計</h2><select id="muscle-period" aria-label="部位別統計の期間">'+[7,30,90].map(n=>'<option value="'+n+'" '+(musclePeriod===n?'selected':'')+'>直近'+n+'日</option>').join('')+'</select></div><p class="sub">鍛えた部位 '+covered+' / '+stats.rows.length+' · 主な部位別の実施日数・セット数</p><label class="row spread muscle-sort"><span class="sub">並び順</span><select id="muscle-sort" aria-label="部位別統計の並び順"><option value="body" '+(muscleSort==='body'?'selected':'')+'>体の上から順</option><option value="frequency" '+(muscleSort==='frequency'?'selected':'')+'>頻度順</option></select></label>'+rows+(stats.unclassified.length?'<p class="sub">未分類：'+stats.unclassified.map(esc).join('、')+'。各種目の編集画面で部位を設定できます。</p>':'')+'</section><section class="card muscle-section"><h2>次のトレーニング候補</h2>'+(!stats.recorded?'<p class="sub">筋トレを記録すると、最近記録していない部位を提案します。</p>':suggestions.length?'<p class="sub">7日以上記録のない部位（未記録を含む）。</p>'+list+'<p class="sub">記録をもとにした候補です。体調や回復状況に合わせて選んでください。</p>':'<p class="sub">全ての部位に直近7日間の記録があります。</p>')+'</section>';
 }
 function review(){
   const yr=calendarMonth.slice(0,4),ds=sessions(),total=ds.filter(d=>d.date.startsWith(calendarMonth)).length,annual=ds.filter(d=>d.date.startsWith(yr)).length;
   app.innerHTML='<h1>振り返り</h1><div class="metrics review-metrics"><div class="metric"><small>'+Number(calendarMonth.slice(5))+'月のジム</small><strong>'+total+' <small>日</small></strong></div><div class="metric"><small>'+yr+'年のジム</small><strong>'+annual+' <small>日</small></strong></div></div>'+muscleHTML()+'<div class="card"><h2>'+yr+'年の月別頻度</h2>'+bars(yr)+'</div><div class="card"><div class="row spread"><button class="ghost control" id="prev-month" aria-label="前の月">‹</button><h3>'+calendarMonth.replace('-','年 ')+'月</h3><button class="ghost control" id="next-month" aria-label="次の月">›</button></div>'+calendar(calendarMonth)+'<div class="row spread"><small>青い下線：記録がある日</small><span class="tag">'+total+' 日</span></div></div><div class="card"><h2>最大重量の推移</h2><select class="full" id="graph" aria-label="グラフの種目">'+names().map(n=>'<option '+(n===graphName?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select><p class="sub">kg記録（同じ機器の記録を比較する場合の目安）</p>'+chart(graphName)+'</div><div class="card" id="history-section">'+historyHTML()+'</div><details class="card"><summary class="history-title">種目ごとの実施頻度</summary><div class="detail">'+(names().map(n=>({n,c:ds.filter(d=>d.items.some(i=>i.name===n)).length})).filter(x=>x.c).sort((a,b)=>b.c-a.c).map(x=>'<div class="exercise row spread"><span>'+esc(x.n)+'</span><strong>'+x.c+' 日</strong></div>').join('')||'<p class="empty">まだ記録がありません</p>')+'</div></details>';
   $('#muscle-period').onchange=e=>{musclePeriod=Number(e.target.value);render()};
+  $('#muscle-sort').onchange=e=>{
+    muscleSort=e.target.value==='frequency'?'frequency':'body';
+    try{localStorage.setItem(KEY+'-muscle-sort',muscleSort)}catch{}
+    render();
+    $('#muscle-sort').focus();
+  };
   app.querySelectorAll('[data-muscle-exercise]').forEach(b=>b.onclick=()=>{
     openDay(today());openExercise(b.dataset.muscleExercise);selectedArea=b.dataset.muscleArea;render();
   });

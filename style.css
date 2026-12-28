@@ -159,3 +159,6 @@ nav svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-wi
 .muscle-option { color: var(--accent); font-weight: 600; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 44px; text-align: left; }
 .area-editor { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 14px; font-weight: 650; }
 .area-editor select { min-width: 130px; }
+
+.muscle-sort { margin: 12px 0 4px; }
+.muscle-sort select { min-width: 144px; }
