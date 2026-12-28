@@ -1,6 +1,6 @@
 const PREFIX = 'gym-record-shell-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'v1';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'migration.js', 'data.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].map(p => new URL(p, self.registration.scope).href);
+const CACHE = PREFIX + 'v2';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'muscle.js', 'migration.js', 'data.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].map(p => new URL(p, self.registration.scope).href);
 const INDEX = new URL('index.html', self.registration.scope).href;
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(path => new Request(path, {cache: "reload"})))).then(() => self.skipWaiting()));

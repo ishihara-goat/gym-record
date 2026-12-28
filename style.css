@@ -142,3 +142,20 @@ nav svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-wi
 .guide-safety { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; margin-top: 16px; }
 .guide-sources { font-size: 12px; color: var(--muted); line-height: 1.6; }
 .guide-sources a { color: var(--accent); overflow-wrap: anywhere; }
+
+
+/* Part-level analytics: match the existing flat, ruled layout. */
+.muscle-section { margin-top: 26px; }
+.muscle-row { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.muscle-row:last-child { border-bottom: 0; }
+.muscle-last { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.muscle-overdue { color: #975321; }
+.muscle-line { display: grid; grid-template-columns: minmax(0,1fr) 86px; gap: 12px; align-items: center; margin: 7px 0 3px; }
+.muscle-line > span { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 650; }
+.muscle-track { background: var(--panel); height: 7px; overflow: hidden; }
+.muscle-fill { height: 100%; background: var(--accent); }
+.muscle-suggestion { border-bottom: 1px solid var(--line); padding: 13px 0; }
+.muscle-options { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 5px; }
+.muscle-option { color: var(--accent); font-weight: 600; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 44px; text-align: left; }
+.area-editor { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 14px; font-weight: 650; }
+.area-editor select { min-width: 130px; }
