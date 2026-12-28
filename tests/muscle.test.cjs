@@ -38,5 +38,11 @@ assert.equal(muscleArea({name:'ベンチプレス'}),'胸');
 assert.equal(muscleArea({name:'ベンチプレス',area:'肩'}),'肩');
 assert.equal(muscleArea({name:'ベンチプレス',area:''}),null);
 assert.equal(dayNumber('2026-02-30'),NaN);
-console.log('PASS: primary areas, set and day counts, period boundaries, latest dates, suggestions, custom areas, empty and invalid data');
+assert.equal(sortMuscleRows(s.rows,'body').map(r=>r.area).join(','),'肩,胸,背中,腕,体幹,脚');
+assert.equal(sortMuscleRows(s.rows,'frequency').map(r=>r.area).join(','),'胸,脚,腕,肩,背中,体幹');
+assert.equal(s.rows[0].area,'胸'); // sort does not mutate the source rows
+const differing = [{area:'肩',days:1,sets:30},{area:'胸',days:3,sets:3},{area:'背中',days:3,sets:4}];
+assert.equal(sortMuscleRows(differing,'frequency').map(r=>r.area).join(','),'背中,胸,肩');
+assert.equal(sortMuscleRows(differing,'unknown').map(r=>r.area).join(','),'肩,胸,背中');
+console.log('PASS: sorting, primary areas, set and day counts, period boundaries, latest dates, suggestions, custom areas, empty and invalid data');
 `,Object.assign(context,{globalAssert:assert}));

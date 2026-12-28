@@ -8,6 +8,15 @@ const MUSCLE_CATALOG = {
   '体幹': GROUPS['体幹']
 };
 const MUSCLE_AREAS = Object.keys(MUSCLE_CATALOG);
+// Stable visual order, independent of the exercise catalog and recommendation ranking.
+const MUSCLE_BODY_ORDER = ['肩','胸','背中','腕','体幹','脚'];
+const sortMuscleRows = (rows, mode='body') => {
+  const bodyRank = area => {
+    const rank=MUSCLE_BODY_ORDER.indexOf(area);
+    return rank<0?MUSCLE_BODY_ORDER.length:rank;
+  };
+  return [...rows].sort((a,b)=>(mode==='frequency'?(b.days-a.days || b.sets-a.sets):0) || bodyRank(a.area)-bodyRank(b.area));
+};
 const isMuscleArea = area => MUSCLE_AREAS.includes(area);
 const muscleArea = item => {
   if (!item || item.name === 'メモ') return null;
