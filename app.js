@@ -65,7 +65,7 @@ function recommendation(p){if(!p)return '初回は無理のない軽い負荷か
 function guideHTML(name){
   const g=Object.hasOwn(EXERCISE_GUIDES,name)?EXERCISE_GUIDES[name]:GENERIC_GUIDE;
   const links=[...new Set([...g.sources,'general'])].map(key=>{const [title,url]=GUIDE_SOURCES[key];return '<a href="'+attr(url)+'" target="_blank" rel="noopener noreferrer">'+esc(title)+'</a>'}).join(' · ');
-  return '<details class="guide"><summary><span>コツ・注意事項</span><span class="guide-expand" aria-hidden="true"></span></summary><div class="guide-body">'+(g.target?'<p class="guide-target"><small>主に鍛える部位</small><span class="guide-target-name">'+esc(g.target)+'</span></p>':'')+'<dl><dt>セット前</dt><dd>'+esc(g.setup)+'</dd><dt>フォーム</dt><dd>'+esc(g.form)+'</dd><dt>注意事項</dt><dd>'+esc(g.caution)+'</dd></dl><p class="guide-safety">共通：反動を使わず、呼吸を止め続けない。痛みや異常があれば中止し、機器の説明板を優先してください。</p><p class="guide-sources">参考：'+links+'</p></div></details>';
+  return '<details class="guide"><summary><span>コツ・注意事項</span><span class="guide-action"><span class="guide-open-label">開く</span><span class="guide-close-label">閉じる</span><span class="guide-expand" aria-hidden="true"></span></span></summary><div class="guide-body">'+(g.target?'<p class="guide-target"><small>主に鍛える部位</small><span class="guide-target-name">'+esc(g.target)+'</span></p>':'')+'<dl><dt>セット前</dt><dd>'+esc(g.setup)+'</dd><dt>フォーム</dt><dd>'+esc(g.form)+'</dd><dt>注意事項</dt><dd>'+esc(g.caution)+'</dd></dl><p class="guide-safety">共通：反動を使わず、呼吸を止め続けない。痛みや異常があれば中止し、機器の説明板を優先してください。</p><p class="guide-sources">参考：'+links+'</p></div></details>';
 }
 function areaEditor(name){
   if(name==='メモ'||GROUPS['有酸素'].includes(name))return '';

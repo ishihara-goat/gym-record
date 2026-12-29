@@ -128,10 +128,13 @@ nav svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-wi
 
 .guide { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 18px; }
 .guide + .card { border-top: 0; padding-top: 0; margin-top: 18px; }
-.guide summary { display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-weight: 650; font-size: 15px; cursor: pointer; list-style: none; }
+.guide summary { display: flex; justify-content: space-between; align-items: center; min-height: 56px; gap: 12px; font-weight: 650; font-size: 16px; cursor: pointer; list-style: none; }
 .guide summary::-webkit-details-marker { display: none; }
-.guide-expand { width: 10px; height: 10px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); margin-right: 4px; }
-.guide[open] .guide-expand { transform: rotate(225deg); }
+.guide-action { display: inline-flex; align-items: center; flex-shrink: 0; gap: 10px; color: var(--accent); font-size: 14px; font-weight: 650; white-space: nowrap; }
+.guide-close-label, .guide[open] .guide-open-label { display: none; }
+.guide[open] .guide-close-label { display: inline; }
+.guide-expand { width: 11px; height: 11px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-3px) rotate(45deg); margin-right: 4px; }
+.guide[open] .guide-expand { transform: translateY(3px) rotate(225deg); }
 .guide-body { padding: 4px 0 14px; }
 .guide-target { margin: 0 0 15px; }
 .guide-target-name { display: block; font-weight: 650; }
