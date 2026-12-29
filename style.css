@@ -164,3 +164,6 @@ nav svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-wi
 .muscle-sort select { min-width: 144px; }
 
 .graph-search { margin: 0 0 8px; }
+
+.record-today { display: flex; justify-content: flex-end; }
+.record-today .link { min-height: 44px; white-space: nowrap; }
