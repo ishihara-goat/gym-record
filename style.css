@@ -162,3 +162,5 @@ nav svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-wi
 
 .muscle-sort { margin: 12px 0 4px; }
 .muscle-sort select { min-width: 144px; }
+
+.graph-search { margin: 0 0 8px; }

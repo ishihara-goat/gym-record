@@ -6,7 +6,7 @@ try{migrateLegacyWorkout(localStorage,KEY)}catch(e){console.warn("旧記録の�
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch{data=[]}
 let musclePeriod=30, selectedArea='', muscleSort='body';
 try{if(localStorage.getItem(KEY+'-muscle-sort')==='frequency')muscleSort='frequency'}catch{}
-let tab='record', selectedDate=today(), group='すべて', query='', editing=null, sets=[], selectedUnit='kg', historyMonth='', graphName='シーテッドレッグプレス', calendarMonth=today().slice(0,7);
+let tab='record', selectedDate=today(), group='すべて', query='', editing=null, sets=[], selectedUnit='kg', historyMonth='', graphName='シーテッドレッグプレス', graphQuery='', calendarMonth=today().slice(0,7);
 const names=()=>[...new Set([...Object.values(GROUPS).flat().filter(n=>n!=='メモ'),...data.flatMap(d=>d.items.map(i=>i.name)).filter(n=>n!=='メモ')])];
 const sorted=()=>[...data].sort((a,b)=>b.date.localeCompare(a.date));
 const sessions=()=>sorted().filter(d=>d.items.length);
@@ -79,6 +79,40 @@ function historyHTML(){
   return '<div class="row spread"><h2 style="margin:0">トレーニング履歴</h2><select id="month-filter" aria-label="履歴の期間"><option value="">すべての期間</option>'+[...new Set(sessions().map(d=>d.date.slice(0,7)))].map(m=>'<option value="'+m+'" '+(historyMonth===m?'selected':'')+'>'+m+'</option>').join('')+'</select></div><p class="sub">'+ds.length+' 日の記録</p><div id="history-list">'+(ds.length?ds.map(d=>'<details class="history-entry"><summary class="history-title">'+d.date+' <small> · '+d.items.length+' 種目</small></summary><div class="detail">'+d.items.map(x=>exerciseRow(x)).join('')+'<button class="primary full" style="margin-top:15px" data-day="'+d.date+'">この日の記録を編集</button></div></details>').join(''):'<p class="empty">まだ記録がありません</p>')+'</div>';
 }
 function chart(name){let pts=sorted().reverse().map(d=>({date:d.date,v:peak(d.items.find(i=>i.name===name))})).filter(p=>p.v!==null);if(!pts.length)return '<div class="empty">比較できるkg記録がありません</div>';let min=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.v))/5)*5-5),max=Math.ceil(Math.max(...pts.map(p=>p.v))/5)*5+5, x=i=>42+(pts.length===1?125:i/(pts.length-1)*250),y=v=>140-(v-min)/(max-min)*112;let poly=pts.map((p,i)=>x(i)+','+y(p.v)).join(' ');return '<svg class="chart" viewBox="0 0 320 170" role="img" aria-label="'+esc(name)+'の最大重量推移">'+[0,.25,.5,.75,1].map(t=>{let v=min+(max-min)*t;return '<path d="M42 '+y(v)+'H300" stroke="#dedede"/><text x="35" y="'+(y(v)+4)+'" text-anchor="end" fill="#676767" font-size="10">'+Number(v.toFixed(1))+'</text>'}).join('')+'<polyline fill="none" stroke="#1949d8" stroke-width="3" stroke-linejoin="round" points="'+poly+'"/>'+pts.map((p,i)=>'<circle cx="'+x(i)+'" cy="'+y(p.v)+'" r="4" fill="#1949d8"><title>'+p.date+': '+p.v+' kg</title></circle>').join('')+'<text x="42" y="160" fill="#676767" font-size="11">'+dateLabel(pts[0].date)+'</text><text x="300" y="160" text-anchor="end" fill="#676767" font-size="11">'+dateLabel(pts.at(-1).date)+'</text></svg><div class="row spread"><div><small>最初</small><div class="weight">'+pts[0].v+' <small>kg</small></div></div><div><small>直近</small><div class="weight">'+pts.at(-1).v+' <small>kg</small></div></div><div><small>差</small><div class="weight accent">'+(pts.at(-1).v-pts[0].v>0?'+':'')+Number((pts.at(-1).v-pts[0].v).toFixed(2))+' <small>kg</small></div></div></div>'}
+function graphMatches(value=graphQuery){
+  const term=searchKey(value);
+  return names().filter(n=>searchKey(n).includes(term)).sort((a,b)=>searchKey(a).localeCompare(searchKey(b),'ja'));
+}
+function graphSelection(){
+  const matches=graphMatches();
+  if(matches.length&&!matches.includes(graphName))graphName=matches[0];
+  return matches;
+}
+function graphOptions(matches){
+  return matches.length?matches.map(n=>'<option value="'+attr(n)+'" '+(n===graphName?'selected':'')+'>'+esc(n)+'</option>').join(''):'<option value="">一致する種目がありません</option>';
+}
+function graphResult(matches){
+  return matches.length?chart(graphName):'<div class="empty">一致する種目がありません</div>';
+}
+function graphHTML(){
+  const matches=graphSelection();
+  return '<div class="card"><h2>最大重量の推移</h2><input class="search graph-search" type="search" id="graph-search" aria-label="最大重量の種目名で検索" autocomplete="off" enterkeyhint="search" placeholder="種目名で検索" value="'+attr(graphQuery)+'"><select class="full" id="graph" aria-label="グラフの種目" '+(matches.length?'':'disabled')+'>'+graphOptions(matches)+'</select><p class="sub">kg記録（同じ機器の記録を比較する場合の目安）</p><div id="graph-chart">'+graphResult(matches)+'</div></div>';
+}
+function bindGraph(){
+  const input=$('#graph-search'),select=$('#graph'),result=$('#graph-chart');
+  let composing=false;
+  const refresh=()=>{
+    graphQuery=input.value;
+    const matches=graphSelection();
+    select.innerHTML=graphOptions(matches);
+    select.disabled=!matches.length;
+    result.innerHTML=graphResult(matches);
+  };
+  input.addEventListener('compositionstart',()=>{composing=true});
+  input.addEventListener('compositionend',()=>{composing=false;refresh()});
+  input.addEventListener('input',e=>{if(!composing&&!e.isComposing)refresh()});
+  select.onchange=()=>{graphName=select.value;result.innerHTML=graphResult(graphMatches())};
+}
 function muscleGap(row){
   return row.gap===null?'記録なし':row.gap===0?'今日':row.gap+'日前';
 }
@@ -96,7 +130,7 @@ function muscleHTML(){
 }
 function review(){
   const yr=calendarMonth.slice(0,4),ds=sessions(),total=ds.filter(d=>d.date.startsWith(calendarMonth)).length,annual=ds.filter(d=>d.date.startsWith(yr)).length;
-  app.innerHTML='<h1>振り返り</h1><div class="metrics review-metrics"><div class="metric"><small>'+Number(calendarMonth.slice(5))+'月のジム</small><strong>'+total+' <small>日</small></strong></div><div class="metric"><small>'+yr+'年のジム</small><strong>'+annual+' <small>日</small></strong></div></div>'+muscleHTML()+'<div class="card"><h2>'+yr+'年の月別頻度</h2>'+bars(yr)+'</div><div class="card"><div class="row spread"><button class="ghost control" id="prev-month" aria-label="前の月">‹</button><h3>'+calendarMonth.replace('-','年 ')+'月</h3><button class="ghost control" id="next-month" aria-label="次の月">›</button></div>'+calendar(calendarMonth)+'<div class="row spread"><small>青い下線：記録がある日</small><span class="tag">'+total+' 日</span></div></div><div class="card"><h2>最大重量の推移</h2><select class="full" id="graph" aria-label="グラフの種目">'+names().map(n=>'<option '+(n===graphName?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select><p class="sub">kg記録（同じ機器の記録を比較する場合の目安）</p>'+chart(graphName)+'</div><div class="card" id="history-section">'+historyHTML()+'</div><details class="card"><summary class="history-title">種目ごとの実施頻度</summary><div class="detail">'+(names().map(n=>({n,c:ds.filter(d=>d.items.some(i=>i.name===n)).length})).filter(x=>x.c).sort((a,b)=>b.c-a.c).map(x=>'<div class="exercise row spread"><span>'+esc(x.n)+'</span><strong>'+x.c+' 日</strong></div>').join('')||'<p class="empty">まだ記録がありません</p>')+'</div></details>';
+  app.innerHTML='<h1>振り返り</h1><div class="metrics review-metrics"><div class="metric"><small>'+Number(calendarMonth.slice(5))+'月のジム</small><strong>'+total+' <small>日</small></strong></div><div class="metric"><small>'+yr+'年のジム</small><strong>'+annual+' <small>日</small></strong></div></div>'+muscleHTML()+'<div class="card"><h2>'+yr+'年の月別頻度</h2>'+bars(yr)+'</div><div class="card"><div class="row spread"><button class="ghost control" id="prev-month" aria-label="前の月">‹</button><h3>'+calendarMonth.replace('-','年 ')+'月</h3><button class="ghost control" id="next-month" aria-label="次の月">›</button></div>'+calendar(calendarMonth)+'<div class="row spread"><small>青い下線：記録がある日</small><span class="tag">'+total+' 日</span></div></div>'+graphHTML()+'<div class="card" id="history-section">'+historyHTML()+'</div><details class="card"><summary class="history-title">種目ごとの実施頻度</summary><div class="detail">'+(names().map(n=>({n,c:ds.filter(d=>d.items.some(i=>i.name===n)).length})).filter(x=>x.c).sort((a,b)=>b.c-a.c).map(x=>'<div class="exercise row spread"><span>'+esc(x.n)+'</span><strong>'+x.c+' 日</strong></div>').join('')||'<p class="empty">まだ記録がありません</p>')+'</div></details>';
   $('#muscle-period').onchange=e=>{musclePeriod=Number(e.target.value);render()};
   $('#muscle-sort').onchange=e=>{
     muscleSort=e.target.value==='frequency'?'frequency':'body';
@@ -109,7 +143,7 @@ function review(){
   });
   $('#prev-month').onclick=()=>changeMonth(-1);
   $('#next-month').onclick=()=>changeMonth(1);
-  $('#graph').onchange=e=>{graphName=e.target.value;render()};
+  bindGraph();
   app.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>openDay(b.dataset.date));
   const bindHistory=()=>{$('#month-filter').onchange=e=>{historyMonth=e.target.value;$('#history-section').innerHTML=historyHTML();bindHistory()};$('#history-section').querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>openDay(b.dataset.day))};
   bindHistory();
