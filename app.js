@@ -53,7 +53,7 @@ function bindEntryDate(){
   const paint=()=>{
     const [year,m]=month.split('-').map(Number), nowYear=Number(today().slice(0,4));
     const years=[...new Set([year,nowYear,...Array.from({length:11},(_,i)=>nowYear-5+i),...sessions().map(d=>Number(d.date.slice(0,4)))])].sort((a,b)=>b-a);
-    dialog.innerHTML='<div class="row spread"><h2 id="picker-title">日付を選択</h2><button type="button" class="link" id="picker-close">閉じる</button></div><div class="date-month-controls"><button type="button" class="ghost picker-arrow" id="picker-prev" aria-label="前の月">‹</button><select id="picker-year" aria-label="年">'+years.map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'年</option>').join('')+'</select><select id="picker-month" aria-label="月">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+(i+1)+'月</option>').join('')+'</select><button type="button" class="ghost picker-arrow" id="picker-next" aria-label="次の月">›</button></div>'+calendar(month,selectedDate)+'<div class="date-dialog-footer"><button type="button" class="primary full" id="picker-today">今日</button></div>';
+    dialog.innerHTML='<div class="row spread"><h2 id="picker-title">日付を選択</h2><button type="button" class="link" id="picker-close">閉じる</button></div><div class="date-month-controls"><button type="button" class="ghost picker-arrow" id="picker-prev" aria-label="前の月">‹</button><select id="picker-year" aria-label="年">'+years.map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'年</option>').join('')+'</select><select id="picker-month" aria-label="月">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+(i+1)+'月</option>').join('')+'</select><button type="button" class="ghost picker-arrow" id="picker-next" aria-label="次の月">›</button></div>'+calendar(month,selectedDate)+'<div class="date-dialog-footer"><button type="button" class="primary full" id="picker-today">今日</button><label class="native-date-option"><span>端末標準で選ぶ</span><input type="date" id="picker-native" aria-label="端末標準で日付を選択" value="'+attr(selectedDate)+'"></label></div>';
     const jump=(y,n)=>{month=String(y).padStart(4,'0')+'-'+String(n).padStart(2,'0');paint()};
     const move=delta=>{const d=new Date(year,m-1+delta,1);jump(d.getFullYear(),d.getMonth()+1)};
     $('#picker-prev').onclick=()=>move(-1);
@@ -62,6 +62,7 @@ function bindEntryDate(){
     $('#picker-month').onchange=e=>jump(year,Number(e.target.value));
     $('#picker-close').onclick=()=>dialog.close();
     $('#picker-today').onclick=()=>choose(today());
+    $('#picker-native').onchange=e=>choose(e.target.value||today());
     dialog.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>choose(b.dataset.date));
   };
   $('#date').onclick=()=>{month=selectedDate.slice(0,7);paint();dialog.showModal()};
