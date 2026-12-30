@@ -27,6 +27,10 @@ PWA用のファイルパスはプロジェクトのサブパスに対応して�
 
 ## データの取り扱い
 
+- [トレーニング記録のデータ形式（v1）](docs/data-format.md)
+- [JSON Schema（新規データの推奨形式）](docs/gym-log-v1.schema.json)
+- [サンプルJSON（架空データ）](docs/gym-log.example.json)
+
 記録はブラウザのlocalStorageに保存されます。リポジトリに個人の記録は含まれません。
 旧gym-recordの同じ保存領域にあるworkoutは初回のみ変換します。旧データは削除しません。
 旧方式は単位を全体設定で管理していたため、変換には保存されている単位を使用します。

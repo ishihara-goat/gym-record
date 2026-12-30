@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GYM LOG v1 workout records — recommended format",
+  "description": "Recommended structure for authoring backups; the existing app's import validation is more permissive for compatibility.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/day" },
+  "$defs": {
+    "day": {
+      "type": "object",
+      "required": ["date", "items"],
+      "properties": {
+        "date": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/exercise" } }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "required": ["name", "sets"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "area": { "enum": ["胸", "背中", "肩", "腕", "脚", "体幹", ""] },
+        "sets": { "type": "array", "items": { "$ref": "#/$defs/set" } }
+      }
+    },
+    "set": {
+      "type": "object",
+      "required": ["w", "unit"],
+      "properties": {
+        "w": { "type": ["number", "null"], "minimum": 0 },
+        "unit": { "enum": ["kg", "lb", "min", "floor", "回", "?"] },
+        "r": { "type": ["integer", "null"], "minimum": 1 },
+        "max": { "type": "boolean" },
+        "note": { "type": "string" },
+        "legacy": { "type": "object" }
+      }
+    }
+  }
+}

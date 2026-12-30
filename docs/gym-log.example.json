@@ -1,0 +1,21 @@
+[
+  {
+    "date": "2026-12-20",
+    "items": [
+      {
+        "name": "チェストプレス",
+        "area": "胸",
+        "sets": [
+          { "w": 20, "unit": "kg", "r": 10, "max": false },
+          { "w": 22.5, "unit": "kg", "r": 8, "max": true }
+        ]
+      },
+      {
+        "name": "サイクル",
+        "sets": [
+          { "w": 10, "unit": "min", "r": null, "max": false }
+        ]
+      }
+    ]
+  }
+]
