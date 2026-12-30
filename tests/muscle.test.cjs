@@ -44,5 +44,34 @@ assert.equal(s.rows[0].area,'胸'); // sort does not mutate the source rows
 const differing = [{area:'肩',days:1,sets:30},{area:'胸',days:3,sets:3},{area:'背中',days:3,sets:4}];
 assert.equal(sortMuscleRows(differing,'frequency').map(r=>r.area).join(','),'背中,胸,肩');
 assert.equal(sortMuscleRows(differing,'unknown').map(r=>r.area).join(','),'肩,胸,背中');
+const detailRecords=[{date:'2026-12-28',items:[
+  {name:'ローワーバック',area:'背中',sets:[set]},
+  {name:'ラットプルダウン',sets:[set,set]},
+  {name:'ロータリートーソ',area:'体幹',sets:[set]},
+  {name:'シーテッドレッグプレス',area:'脚',sets:[set,set]},
+  {name:'アブダクション',sets:[set]},
+  {name:'独自種目',area:'脚',sets:[set]},
+  {name:'カーフレイズ',area:'ふくらはぎ',sets:[set]},
+  {name:'チェストプレス',area:'肩',sets:[set]}
+]}];
+const snapshot=JSON.stringify(detailRecords);
+const broad=muscleStats(detailRecords,'2026-12-28',30);
+const fine=muscleStats(detailRecords,'2026-12-28',30,true);
+const f=area=>fine.rows.find(row=>row.area===area);
+assert.equal(f('腰').sets,1);
+assert.equal(f('背中（上・中部）').sets,2);
+assert.equal(f('側筋').sets,1);
+assert.equal(f('太もも前面').sets,2);
+assert.equal(f('お尻').sets,1);
+assert.equal(f('脚（詳細未設定）').sets,1);
+assert.equal(f('ふくらはぎ').sets,1);
+assert.equal(f('肩').sets,1);
+assert.equal(broad.rows.find(r=>r.area==='脚').days,1);
+assert.equal(broad.rows.find(r=>r.area==='脚').sets,5);
+assert.equal(fine.rows.reduce((sum,r)=>sum+r.sets,0),broad.rows.reduce((sum,r)=>sum+r.sets,0));
+assert.equal(sortMuscleRows(fine.rows,'body',true)[0].area,'肩');
+assert.equal(muscleDetailArea({name:'ローワーバック',area:'肩'}),'肩');
+assert.equal(muscleDetailArea({name:'ローワーバック',area:'背中（上・中部）'}),'背中（上・中部）');
+assert.equal(JSON.stringify(detailRecords),snapshot);
 console.log('PASS: sorting, primary areas, set and day counts, period boundaries, latest dates, suggestions, custom areas, empty and invalid data');
 `,Object.assign(context,{globalAssert:assert}));
