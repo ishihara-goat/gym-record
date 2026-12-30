@@ -4,8 +4,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const attr=esc, fmt=x=>String(Number(x)), dateLabel=d=>d.replace(/^\d{4}-/,'').replace('-','/');
 try{migrateLegacyWorkout(localStorage,KEY)}catch(e){console.warn("旧記録の移行:",e)}
 let data;try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch{data=[]}
-let musclePeriod=30, selectedArea='', muscleSort='body';
-try{if(localStorage.getItem(KEY+'-muscle-sort')==='frequency')muscleSort='frequency'}catch{}
+let musclePeriod=30, selectedArea='', muscleSort='body', muscleDetail=false;
+try{if(localStorage.getItem(KEY+'-muscle-sort')==='frequency')muscleSort='frequency';muscleDetail=localStorage.getItem(KEY+'-muscle-detail')==='true'}catch{}
 let tab='add', recordDate=null, analysisMonth=today().slice(0,7), selectedDate=today(), group='すべて', query='', editing=null, sets=[], selectedUnit='kg', historyMonth='', graphName='シーテッドレッグプレス', graphQuery='', calendarMonth=today().slice(0,7);
 const names=()=>[...new Set([...Object.values(GROUPS).flat().filter(n=>n!=='メモ'),...data.flatMap(d=>d.items.map(i=>i.name)).filter(n=>n!=='メモ')])];
 const sorted=()=>[...data].sort((a,b)=>b.date.localeCompare(a.date));
@@ -72,7 +72,7 @@ function addRecord(){if(editing)return editor();let current=data.find(d=>d.date=
   if($('#return-today'))$('#return-today').onclick=()=>openDay(today());
   if($('#first-import'))$('#first-import').onclick=()=>show('settings');
   app.querySelectorAll('[data-muscle-exercise]').forEach(b=>b.onclick=()=>{
-    openExercise(b.dataset.muscleExercise);selectedArea=b.dataset.muscleArea;render();
+    openExercise(b.dataset.muscleExercise);if(parentArea(selectedArea)!==b.dataset.muscleArea)selectedArea=b.dataset.muscleArea;render();
   });
   const search=$('#search'), results=$('#exercise-list');
   let composing=false;
@@ -89,7 +89,7 @@ function addRecord(){if(editing)return editor();let current=data.find(d=>d.date=
   app.querySelectorAll('[data-edit]').forEach(b=>{if(!results.contains(b))b.onclick=()=>openExercise(b.dataset.edit)});
   $('#new').onclick=()=>{let n=prompt('種目名を入力');if(n?.trim())openExercise(n.trim())};
 }
-function openExercise(n){editing=n;let cur=itemOn(selectedDate,n),p=latest(n,selectedDate)?.item;selectedArea=muscleArea(cur||p||{name:n})||'';let initial=cur?.sets||p?.sets||[];selectedUnit=initial.find(s=>['kg','lb','min','floor','回'].includes(s.unit))?.unit||(GROUPS['有酸素'].includes(n)?(n==='階段'?'floor':'min'):'kg');sets=initial.length?initial.map(s=>({...s,max:cur?!!s.max:false,r:cur?s.r:null,note:cur?s.note:undefined,legacy:cur?s.legacy:undefined})):Array.from({length:3},()=>({w:null,r:null,max:false,unit:selectedUnit}));render();window.scrollTo(0,0)}
+function openExercise(n){editing=n;let cur=itemOn(selectedDate,n),p=latest(n,selectedDate)?.item;selectedArea=muscleDetailArea(cur||p||{name:n})||'';let initial=cur?.sets||p?.sets||[];selectedUnit=initial.find(s=>['kg','lb','min','floor','回'].includes(s.unit))?.unit||(GROUPS['有酸素'].includes(n)?(n==='階段'?'floor':'min'):'kg');sets=initial.length?initial.map(s=>({...s,max:cur?!!s.max:false,r:cur?s.r:null,note:cur?s.note:undefined,legacy:cur?s.legacy:undefined})):Array.from({length:3},()=>({w:null,r:null,max:false,unit:selectedUnit}));render();window.scrollTo(0,0)}
 function recommendation(p){if(!p)return '初回は無理のない軽い負荷から、フォームを確認してください。';let kg=p.sets.filter(s=>s.unit==='kg'&&Number.isFinite(s.w));if(!kg.length)return '前回と同じ条件から始め、無理なく調整してください。';let first=kg[0], max=Math.max(...kg.map(s=>s.w));let msg='前回の最初のセット '+fmt(first.w)+' kg を目安に開始。';if(kg.some(s=>s.max))msg+=' MAXの記録があるので、まずは同じか軽めの負荷で。';else if(kg.every(s=>s.r!=null&&s.r>=10))msg+=' 余裕がありフォームが安定していれば次の小さな段階を試す選択肢も。';else msg+=' 回数や余裕が確認できたら、無理なく負荷を調整。';return msg+' 前回最大 '+fmt(max)+' kg。'}
 function guideHTML(name){
   const g=Object.hasOwn(EXERCISE_GUIDES,name)?EXERCISE_GUIDES[name]:GENERIC_GUIDE;
@@ -98,7 +98,7 @@ function guideHTML(name){
 }
 function areaEditor(name){
   if(name==='メモ'||GROUPS['有酸素'].includes(name))return '';
-  return '<label class="area-editor"><span>集計する部位</span><select id="muscle-area" aria-label="集計する部位"><option value="">未分類</option>'+MUSCLE_AREAS.map(area=>'<option '+(selectedArea===area?'selected':'')+'>'+area+'</option>').join('')+'</select></label>';
+  return '<label class="area-editor"><span>集計する部位</span><select id="muscle-area" aria-label="集計する部位"><option value="">未分類</option>'+MUSCLE_BODY_ORDER.map(parent=>{const children=MUSCLE_DETAIL_ORDER.filter(area=>parentArea(area)===parent);return '<optgroup label="'+parent+'">'+[...children,...(children.includes(parent)?[]:[parent])].map(area=>'<option value="'+area+'" '+(selectedArea===area?'selected':'')+'>'+area+(area===parent&&!children.includes(parent)?'（詳細未設定）':'')+'</option>').join('')+'</optgroup>'}).join('')+'</select></label>';
 }
 function editor(){let prev=latest(editing,selectedDate),cur=itemOn(selectedDate,editing);app.innerHTML='<button class="link" id="back">‹ '+(tab==='record'?'この日の記録':'種目一覧')+'</button><div class="sub">'+selectedDate+'</div><h1>'+esc(editing)+'</h1>'+areaEditor(editing)+(tab==='add'?guideHTML(editing)+'<div class="card"><div class="row spread"><h3>前回の記録</h3><small>'+(prev?prev.date:'なし')+'</small></div>'+(prev?pills(prev.item):'<p class="sub">この種目は初回です。</p>')+'<div class="hint" style="margin-top:13px">'+recommendation(prev?.item)+'</div></div>'+entryTrendHTML(editing,selectedDate):'')+'<div class="card"><div class="row spread"><h2 style="margin:0">'+(tab==='record'?'記録したセット':'今回のセット')+'</h2><select id="unit" aria-label="単位">'+['kg','lb','min','floor','回','?'].map(u=>'<option '+(selectedUnit===u?'selected':'')+'>'+u+'</option>').join('')+'</select></div><div class="set-row sub"><span>#</span><span>負荷</span><span>回数</span><span>MAX</span><span></span></div><div id="set-list"></div><div class="actions"><button class="secondary" id="add">＋ セット</button><button class="ghost" id="rep10">全て10回</button></div><p class="sub">MAXにチェックすると、そのセットを限界として記録。回数は未入力でも保存できます。</p><button class="primary full" id="save">セットを保存</button>'+(cur?'<button class="link danger" id="delete">この種目の記録を削除</button>':'')+'</div>';
 if($('#muscle-area'))$('#muscle-area').onchange=e=>{selectedArea=e.target.value};
@@ -151,11 +151,12 @@ function muscleGap(row){
   return row.gap===null?'記録なし':row.gap===0?'今日':row.gap+'日前';
 }
 function muscleHTML(){
-  const stats=muscleStats(data,today(),musclePeriod);
+  const stats=muscleStats(data,today(),musclePeriod,muscleDetail);
   const max=Math.max(1,...stats.rows.map(r=>r.sets));
-  const covered=stats.rows.filter(r=>r.days>0).length;
-  const rows=sortMuscleRows(stats.rows,muscleSort).map(r=>'<div class="muscle-row"><div class="row spread"><strong>'+r.area+'</strong><span class="muscle-last '+(r.gap!==null&&r.gap>=7?'muscle-overdue':'')+'">'+muscleGap(r)+'</span></div><div class="muscle-line"><div class="muscle-track" aria-hidden="true"><div class="muscle-fill" style="width:'+(r.sets/max*100)+'%"></div></div><span>'+r.sets+' <small>セット</small></span></div><small>'+r.days+' 日実施</small></div>').join('');
-  return '<section class="card muscle-section"><div class="row spread"><h2 style="margin:0">部位別の統計</h2><select id="muscle-period" aria-label="部位別統計の期間">'+[7,30,90].map(n=>'<option value="'+n+'" '+(musclePeriod===n?'selected':'')+'>直近'+n+'日</option>').join('')+'</select></div><p class="sub">鍛えた部位 '+covered+' / '+stats.rows.length+' · 主な部位別の実施日数・セット数</p><label class="row spread muscle-sort"><span class="sub">並び順</span><select id="muscle-sort" aria-label="部位別統計の並び順"><option value="body" '+(muscleSort==='body'?'selected':'')+'>体の上から順</option><option value="frequency" '+(muscleSort==='frequency'?'selected':'')+'>頻度順</option></select></label>'+rows+(stats.unclassified.length?'<p class="sub">未分類：'+stats.unclassified.map(esc).join('、')+'。各種目の編集画面で部位を設定できます。</p>':'')+'</section>';
+  const counted=stats.rows.filter(r=>!r.area.endsWith("（詳細未設定）"));
+  const covered=counted.filter(r=>r.days>0).length;
+  const rows=sortMuscleRows(stats.rows,muscleSort,muscleDetail).map(r=>'<div class="muscle-row"><div class="row spread"><strong>'+r.area+'</strong><span class="muscle-last '+(r.gap!==null&&r.gap>=7?'muscle-overdue':'')+'">'+muscleGap(r)+'</span></div><div class="muscle-line"><div class="muscle-track" aria-hidden="true"><div class="muscle-fill" style="width:'+(r.sets/max*100)+'%"></div></div><span>'+r.sets+' <small>セット</small></span></div><small>'+r.days+' 日実施</small></div>').join('');
+  return '<section class="card muscle-section"><div class="row spread"><h2 style="margin:0">部位別の統計</h2><select id="muscle-period" aria-label="部位別統計の期間">'+[7,30,90].map(n=>'<option value="'+n+'" '+(musclePeriod===n?'selected':'')+'>直近'+n+'日</option>').join('')+'</select></div><label class="row spread muscle-sort"><span class="sub">分類</span><select id="muscle-detail" aria-label="部位別統計の分類"><option value="broad" '+(!muscleDetail?'selected':'')+'>大分類</option><option value="detail" '+(muscleDetail?'selected':'')+'>詳細分類</option></select></label><p class="sub">鍛えた部位 '+covered+' / '+counted.length+' · 主な部位別の実施日数・セット数</p><label class="row spread muscle-sort"><span class="sub">並び順</span><select id="muscle-sort" aria-label="部位別統計の並び順"><option value="body" '+(muscleSort==='body'?'selected':'')+'>体の上から順</option><option value="frequency" '+(muscleSort==='frequency'?'selected':'')+'>頻度順</option></select></label>'+rows+(stats.unclassified.length?'<p class="sub">未分類：'+stats.unclassified.map(esc).join('、')+'。各種目の編集画面で部位を設定できます。</p>':'')+'</section>';
 }
 function suggestionsHTML(){
   const stats=muscleStats(data,today(),7);
@@ -197,6 +198,7 @@ function analysis(){
   const months=[...new Set([today().slice(0,7),analysisMonth,...ds.map(d=>d.date.slice(0,7))])].sort().reverse();
   app.innerHTML='<h1>分析</h1><div class="card analysis-frequency"><h2>'+yr+'年の月別頻度</h2>'+bars(yr)+'</div><label class="row spread analysis-period"><span class="sub">月・年の集計対象</span><select id="analysis-month" aria-label="分析対象月">'+months.map(m=>'<option value="'+attr(m)+'" '+(m===analysisMonth?'selected':'')+'>'+esc(m.replace('-','年 ')+'月')+'</option>').join('')+'</select></label><div class="metrics review-metrics"><div class="metric"><small>'+Number(analysisMonth.slice(5))+'月のジム</small><strong>'+total+' <small>日</small></strong></div><div class="metric"><small>'+yr+'年のジム</small><strong>'+annual+' <small>日</small></strong></div></div>'+muscleHTML()+graphHTML()+'<details class="card"><summary class="history-title">種目ごとの実施頻度</summary><div class="detail">'+(names().map(n=>({n,c:ds.filter(d=>d.items.some(i=>i.name===n)).length})).filter(x=>x.c).sort((a,b)=>b.c-a.c).map(x=>'<div class="exercise row spread"><span>'+esc(x.n)+'</span><strong>'+x.c+' 日</strong></div>').join('')||'<p class="empty">まだ記録がありません</p>')+'</div></details>';
   $('#muscle-period').onchange=e=>{musclePeriod=Number(e.target.value);render()};
+  $('#muscle-detail').onchange=e=>{muscleDetail=e.target.value==='detail';try{localStorage.setItem(KEY+'-muscle-detail',String(muscleDetail))}catch{}render();$('#muscle-detail').focus()};
   $('#muscle-sort').onchange=e=>{
     muscleSort=e.target.value==='frequency'?'frequency':'body';
     try{localStorage.setItem(KEY+'-muscle-sort',muscleSort)}catch{}
