@@ -176,6 +176,8 @@ nav svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-wi
 .record-item .exercise { border: 0; padding: 12px 0 0; }
 .record-edit { min-height: 44px; }
 .record-add { margin-top: 20px; }
-.analysis-period { margin: 0 0 12px; }
+.analysis-period { margin: 16px 0 12px; }
 
 .analysis-frequency { margin-top: 0; }
+
+.training-suggestions { margin-bottom: 22px; }
