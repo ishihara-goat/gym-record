@@ -36,7 +36,9 @@ flowchart LR
 
 ## Cloudflare Pages（自動デプロイ）
 
-GitHub連携で公開するための構成です。初回はCloudflare管理画面でプロジェクトを作成し、リポジトリへのアクセスを許可します。
+公開URL: **https://gym-log-jp.pages.dev/**
+
+GitHub連携による自動デプロイを設定済みです。初回セットアップ時はCloudflare管理画面でプロジェクトを作成し、リポジトリへのアクセスを許可します。
 
 1. [Cloudflare Dashboard](https://dash.cloudflare.com/) の Workers & Pages から Pages の Git リポジトリをインポート。
 2. `ishihara-goat/gym-record` を選択（GitHubへのアクセス許可はこのリポジトリに限定）。
@@ -44,14 +46,14 @@ GitHub連携で公開するための構成です。初回はCloudflare管理画�
 
 | 設定 | 値 |
 | --- | --- |
-| プロジェクト名 | `gym-log`（候補。空き状況に応じて変更） |
+| プロジェクト名 | `gym-log-jp` |
 | Production branch | `main` |
 | Framework preset | None |
 | Root directory | リポジトリルート |
 | Build command | `node scripts/build-pages.cjs` |
 | Build output directory | `dist` |
 
-初回公開後は、main に変更を反映すると自動デプロイされます。公開URLはCloudflareが割り当てる `*.pages.dev` です。
+初回公開後は、main に変更を反映すると自動デプロイされます。公開URLは https://gym-log-jp.pages.dev/ です。
 
 ビルドは公開ファイルだけを `dist/` にコピーし、静的ファイルのハッシュからService Workerのキャッシュを更新します。追加のnpm依存関係は不要です。
 
