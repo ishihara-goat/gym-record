@@ -1,6 +1,6 @@
 # GYM LOG
 
-トレーニングをスマートフォンで記録する静的 Web アプリです。ログイン・サーバー・ビルド不要。
+トレーニングをスマートフォンで記録する静的 Web アプリです。利用時のログインやアプリサーバーは不要です。
 
 ## 使い方
 
@@ -19,11 +19,53 @@ python -m http.server 8000
 
 http://localhost:8000/ を開きます。
 
-## GitHub Pages
+## システム構成
 
-Settings → Pages → Deploy from a branch → main → /(root) を選択します。
-公開URLは https://ishihara-goat.github.io/gym-record/ です（Pages設定・公開が完了した場合）。
-PWA用のファイルパスはプロジェクトのサブパスに対応しています。
+```mermaid
+flowchart LR
+    Dev["開発・PRレビュー"] --> Repo["GitHub<br/>gym-record / main"]
+    Repo -->|"mainへの反映で自動ビルド"| Build["Cloudflare Pages<br/>公開ファイル抽出"]
+    Build --> CDN["Cloudflare CDN<br/>*.pages.dev"]
+    CDN -->|"HTTPS・静的ファイル"| App["スマホ / PC<br/>GYM LOG (PWA)"]
+    App <-->|"記録の読み書き"| Storage[("端末内 localStorage")]
+    App <-->|"手動入出力"| Backup["JSONバックアップ"]
+    Repo -. 移行期間中 .-> Old["既存 GitHub Pages"]
+```
+
+個人のトレーニング記録は端末内に保存します。GitHubやCloudflareに記録データを送らず、サーバーやDBは利用しません。ブラウザで実行するHTML・CSS・JavaScriptは公開されますが、Cloudflareには仕様書・テスト・開発用ファイルを配信しません。GitHubリポジトリ自体の公開範囲はGitHubの設定に従います。
+
+## Cloudflare Pages（自動デプロイ）
+
+GitHub連携で公開するための構成です。初回はCloudflare管理画面でプロジェクトを作成し、リポジトリへのアクセスを許可します。
+
+1. [Cloudflare Dashboard](https://dash.cloudflare.com/) の Workers & Pages から Pages の Git リポジトリをインポート。
+2. `ishihara-goat/gym-record` を選択（GitHubへのアクセス許可はこのリポジトリに限定）。
+3. 以下の設定でデプロイ。
+
+| 設定 | 値 |
+| --- | --- |
+| プロジェクト名 | `gym-log`（候補。空き状況に応じて変更） |
+| Production branch | `main` |
+| Framework preset | None |
+| Root directory | リポジトリルート |
+| Build command | `node scripts/build-pages.cjs` |
+| Build output directory | `dist` |
+
+初回公開後は、main に変更を反映すると自動デプロイされます。公開URLはCloudflareが割り当てる `*.pages.dev` です。
+
+ビルドは公開ファイルだけを `dist/` にコピーし、静的ファイルのハッシュからService Workerのキャッシュを更新します。追加のnpm依存関係は不要です。
+
+ローカルで公開内容を確認する場合：
+
+```sh
+node scripts/build-pages.cjs
+python -m http.server 8000 --directory dist
+```
+
+## 既存 GitHub Pages（移行期間中）
+
+現在の公開URLは https://ishihara-goat.github.io/gym-record/ です。Cloudflareへの移行確認までは維持します。
+新URLはオリジンが異なるため、旧URLで保存したJSONを新URLの設定画面から読み込んでください。ホーム画面への追加も新URLで行ってください。
 
 ## データの取り扱い
 
