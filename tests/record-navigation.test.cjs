@@ -11,10 +11,12 @@ const historyButton={dataset:{day:sampleDay}};
 const calendarButton={dataset:{date:sampleDay}};
 const editButton={dataset:{recordEdit:'チェストプレス'}};
 const suggestionButton={dataset:{muscleExercise:'チェストプレス',muscleArea:'胸'}};
+let pickerButtons=[];
 function selector(id) {
   const app=els.get('#app');
   if(id.startsWith('#')&&['#return-today','#previous','#first-import','#muscle-area'].includes(id)&&!app?.innerHTML.includes('id="'+id.slice(1)+'"'))return null;
-  if(!els.has(id)) els.set(id,{innerHTML:'',value:'',focus(){},classList:{add(){},remove(){}},querySelectorAll(q){
+  if(!els.has(id)) els.set(id,{innerHTML:'',value:'',open:false,showModal(){this.open=true},close(){this.open=false},focus(){},classList:{add(){},remove(){}},querySelectorAll(q){
+    if(id==='#entry-date-dialog'&&q==='[data-date]'){pickerButtons=[...this.innerHTML.matchAll(/data-date="([^"]+)"/g)].map(m=>({dataset:{date:m[1]}}));return pickerButtons;}
     if(id==='#nav')return navButtons;
     if(id==='#history-section'&&q==='[data-day]')return [historyButton];
     if(id==='#app'&&q==='[data-date]'&&this.innerHTML.includes('id="history-section"'))return [calendarButton];
@@ -47,15 +49,27 @@ assert.ok(!run("entryTrendHTML('チェストプレス',past)")); // no history b
 assert.ok(!run("entryTrendHTML('デルトイド',today())")); // no comparable kg records
 run("openDay(today())");
 // Choosing a past date in Add opens that day's detail in Record, even if no session exists.
-selector('#date').onchange({target:{value:sampleDay}});
+function pickDate(date){
+  selector('#date').onclick();
+  assert.equal(selector('#entry-date-dialog').open,true);
+  const [y,m]=date.split('-').map(Number);
+  selector('#picker-year').onchange({target:{value:String(y)}});
+  selector('#picker-month').onchange({target:{value:String(m)}});
+  const button=pickerButtons.find(b=>b.dataset.date===date);
+  assert.ok(button);button.onclick();assert.equal(selector('#entry-date-dialog').open,false);
+}
+pickDate(sampleDay);
 assert.equal(run('tab'),'record');assert.equal(run('recordDate'),sampleDay);assert.equal(run('calendarMonth'),'2025-01');
 assert.match(selector('#app').innerHTML,/チェストプレス/);
 navButtons[0].onclick();assert.equal(run('tab'),'add');assert.equal(run('selectedDate'),run('today()'));
-selector('#date').onchange({target:{value:'2025-01-03'}});
+pickDate('2025-01-03');
 assert.equal(run('tab'),'record');assert.equal(run('recordDate'),'2025-01-03');
 assert.match(selector('#app').innerHTML,/この日の記録はありません/);
 navButtons[0].onclick();
-selector('#date').onchange({target:{value:run('today()')}});
+selector('#date').onclick();
+assert.match(selector('#entry-date-dialog').innerHTML,/id="picker-today">今日/);
+selector('#picker-prev').onclick();
+selector('#picker-today').onclick();
 assert.equal(run('tab'),'add');assert.equal(run('selectedDate'),run('today()'));
 navButtons[1].onclick();assert.equal(run('tab'),'record');
 assert.match(selector('#app').innerHTML,/トレーニング履歴/);
