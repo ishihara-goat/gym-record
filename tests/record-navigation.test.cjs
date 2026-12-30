@@ -39,6 +39,12 @@ const addHTML=selector('#app').innerHTML;
 assert.ok(addHTML.indexOf('この日の記録')<addHTML.indexOf('次のトレーニング候補'));
 assert.ok(addHTML.indexOf('次のトレーニング候補')<addHTML.indexOf('種目を選択'));
 suggestionButton.onclick();assert.equal(run('editing'),'チェストプレス');assert.equal(run('selectedArea'),'胸');
+const entryHTML=selector('#app').innerHTML;
+assert.match(entryHTML,/class="card entry-trend"/);
+assert.ok(entryHTML.indexOf('前回の記録')<entryHTML.indexOf('最大重量の推移'));
+assert.ok(entryHTML.indexOf('最大重量の推移')<entryHTML.indexOf('今回のセット'));
+assert.ok(!run("entryTrendHTML('チェストプレス',past)")); // no history before this date
+assert.ok(!run("entryTrendHTML('デルトイド',today())")); // no comparable kg records
 run("openDay(today())");
 // Choosing a past date in Add opens that day's detail in Record, even if no session exists.
 selector('#date').onchange({target:{value:sampleDay}});
@@ -58,6 +64,8 @@ calendarButton.onclick();assert.equal(run('recordDate'),sampleDay);assert.equal(
 assert.match(selector('#app').innerHTML,/チェストプレス/);
 editButton.onclick();assert.equal(run('tab'),'record');assert.equal(run('editing'),'チェストプレス');
 assert.match(selector('#app').innerHTML,/この日の記録/);
+assert.match(selector('#app').innerHTML,/記録したセット/);
+assert.doesNotMatch(selector('#app').innerHTML,/コツ・注意事項|前回の記録|最大重量の推移/);
 navButtons[0].onclick();assert.equal(confirms,1);assert.equal(run('tab'),'record');
 confirmAnswer=true;
 run("sets[0].w=12");selector('#save').onclick();
