@@ -33,9 +33,17 @@ assert.equal(run('tab'),'add');
 assert.match(selector('#nav').innerHTML,/追加.*記録.*分析/);
 assert.equal(selector('#previous'),null);assert.equal(selector('#return-today'),null);
 assert.match(selector('#app').innerHTML,/トレーニング追加/);
-// Date choice remains available for adding forgotten records.
-run("openDay(past)");assert.ok(selector('#return-today'));selector('#return-today').onclick();
-assert.equal(run('selectedDate'),run('today()'));
+// Choosing a past date in Add opens that day's detail in Record, even if no session exists.
+selector('#date').onchange({target:{value:sampleDay}});
+assert.equal(run('tab'),'record');assert.equal(run('recordDate'),sampleDay);assert.equal(run('calendarMonth'),'2025-01');
+assert.match(selector('#app').innerHTML,/チェストプレス/);
+navButtons[0].onclick();assert.equal(run('tab'),'add');assert.equal(run('selectedDate'),run('today()'));
+selector('#date').onchange({target:{value:'2025-01-03'}});
+assert.equal(run('tab'),'record');assert.equal(run('recordDate'),'2025-01-03');
+assert.match(selector('#app').innerHTML,/この日の記録はありません/);
+navButtons[0].onclick();
+selector('#date').onchange({target:{value:run('today()')}});
+assert.equal(run('tab'),'add');assert.equal(run('selectedDate'),run('today()'));
 navButtons[1].onclick();assert.equal(run('tab'),'record');
 assert.match(selector('#app').innerHTML,/トレーニング履歴/);
 assert.doesNotMatch(selector('#app').innerHTML,/最大重量の推移|部位別の統計/);
@@ -54,6 +62,12 @@ selector('#add-on-day').onclick();assert.equal(run('tab'),'add');assert.equal(ru
 navButtons[0].onclick();assert.equal(run('selectedDate'),run('today()'));
 navButtons[2].onclick();assert.equal(run('tab'),'analysis');
 assert.match(selector('#app').innerHTML,/部位別の統計/);assert.match(selector('#app').innerHTML,/最大重量の推移/);
+const html=selector('#app').innerHTML;
+const sections=['id="analysis-month"','年の月別頻度','review-metrics','部位別の統計','次のトレーニング候補','最大重量の推移','種目ごとの実施頻度'];
+assert.ok(sections.every((section,i)=>html.includes(section)&&(i===0||html.indexOf(sections[i-1])<html.indexOf(section))));
+assert.match(html,/<\/select><\/label><div class="card analysis-frequency"><h2>\d{4}年の月別頻度/);
+selector('#analysis-month').onchange({target:{value:'2025-01'}});
+assert.match(selector('#app').innerHTML,/2025年の月別頻度/);
 assert.doesNotMatch(selector('#app').innerHTML,/トレーニング履歴|id="history-section"/);
 assert.equal(run("data[0].items[0].sets[0].w"),12);
 console.log('PASS: three tabs, date selection, history detail, historical editing, unsaved guard, adding on past day, analytics separation, data preservation');
