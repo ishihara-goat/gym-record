@@ -41,7 +41,7 @@ flowchart LR
 GitHub連携による自動デプロイを設定済みです。初回セットアップ時はCloudflare管理画面でプロジェクトを作成し、リポジトリへのアクセスを許可します。
 
 1. [Cloudflare Dashboard](https://dash.cloudflare.com/) の Workers & Pages から Pages の Git リポジトリをインポート。
-2. `ishihara-goat/gym-record` を選択（GitHubへのアクセス許可はこのリポジトリに限定）。
+2. `tele-goat/gym-record` を選択（GitHubへのアクセス許可はこのリポジトリに限定）。
 3. 以下の設定でデプロイ。
 
 | 設定 | 値 |
@@ -66,7 +66,7 @@ python -m http.server 8000 --directory dist
 
 ## 既存 GitHub Pages（移行期間中）
 
-現在の公開URLは https://ishihara-goat.github.io/gym-record/ です。Cloudflareへの移行確認までは維持します。
+GitHubユーザー名変更後のPages URLは https://tele-goat.github.io/gym-record/ です（公開設定・稼働状況は別途確認）。旧URL `https://ishihara-goat.github.io/gym-record/` は旧ユーザー名に依存するため、新しい案内には使用しません。
 新URLはオリジンが異なるため、旧URLで保存したJSONを新URLの設定画面から読み込んでください。ホーム画面への追加も新URLで行ってください。
 
 ## データの取り扱い
